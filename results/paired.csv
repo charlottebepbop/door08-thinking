@@ -1,0 +1,4 @@
+dataset,setting,metric,seeds,mean_improvement,seeds_improved,off_seed_sd,rel_error_reduction_pct,runtime_multiple,verdict
+credit-g,think-micro,roc_auc,3,0.0016754850088183486,2,0.004526000686376111,0.8994448826637296,17.53502005214764,no clear gain
+bank-marketing,think-micro,roc_auc,3,-6.811508006928276e-06,2,0.007153145433092663,0.005795001682860713,46.33328958212809,no clear gain
+california-housing,think-micro,rmse,3,0.0016860292890805522,3,0.02823948738344417,0.42419711495774043,38.459981702112565,no clear gain

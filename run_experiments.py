@@ -79,7 +79,12 @@ def run_one(dataset, setting, seed):
         )
     time.sleep(3)  # let server-side usage accounting settle
     m1, d1 = usage_tokens()
-    est_pred = estimate_cost(Xtr, Xte, model_version="v4", n_estimators=4).estimated_cost
+    # Thinking models are priced with operation="thinking_predict". The recorded run (results/runs.jsonl)
+    # used operation="predict" for every setting, so its Thinking predict estimates are unverified.
+    est_pred = estimate_cost(
+        Xtr, Xte, model_version="v4", n_estimators=4,
+        operation="thinking_predict" if kw.get("thinking_mode") else "predict",
+    ).estimated_cost
     est_fit_cap = (
         estimate_cost(Xtr, operation="thinking_fit", thinking_effort=kw["thinking_effort"], model_version="v4").estimated_cost
         if kw.get("thinking_mode") else 0

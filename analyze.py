@@ -7,7 +7,8 @@ import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "results")
-runs = pd.DataFrame([json.loads(l) for l in open(os.path.join(OUT, "runs.jsonl"))])
+from checks import load_runs
+runs = load_runs(os.path.join(OUT, "runs.jsonl"))
 PRIMARY = {"classification": "roc_auc", "regression": "rmse"}
 LOWER_BETTER = {"roc_auc": False, "rmse": True}
 ORDER = ["off", "think-micro", "think-mini"]
@@ -51,25 +52,27 @@ for ds, g in runs.groupby("dataset", sort=False):
         err_off = (off.loc[seeds, pm] if LOWER_BETTER[pm] else 1 - off.loc[seeds, pm]).to_numpy()
         rel = improve / err_off  # relative error reduction per seed
         slow = (on.loc[seeds, "total_s"] / off.loc[seeds, "total_s"]).to_numpy()
-        gain_beyond_noise = bool((improve > 0).all() and improve.mean() > off.loc[seeds, pm].std(ddof=1))
         paired.append(dict(dataset=ds, setting=st, metric=pm, seeds=len(seeds),
                            mean_improvement=improve.mean(), seeds_improved=int((improve > 0).sum()),
-                           off_seed_sd=off.loc[seeds, pm].std(ddof=1),
+                           paired_improvement_sd=improve.std(ddof=1),
                            rel_error_reduction_pct=100 * rel.mean(), runtime_multiple=slow.mean(),
-                           verdict="gain larger than split noise, all seeds" if gain_beyond_noise else "no clear gain"))
+                           runtime_multiple_min=slow.min(), runtime_multiple_max=slow.max()))
 P = pd.DataFrame(paired)
 
 S.drop(columns=["total_s_mean", "primary_mean"]).to_csv(os.path.join(OUT, "summary.csv"), index=False)
 P.to_csv(os.path.join(OUT, "paired.csv"), index=False)
 
-lines = ["| Dataset | Setting | Train/test rows | Primary metric (mean ± sd) | Accuracy or R2 | Fit s | Predict s | Total s | Est. tokens (cap or predict) | Lowest account-wide token delta |",
-         "|---|---|---|---|---|---|---|---|---|---|"]
+lines = ["| Dataset | Setting | Train/test rows | Primary metric (mean ± sd) | Accuracy or R2 | Fit s | Predict s | Total s | Est. tokens: fit cap + predict |",
+         "|---|---|---|---|---|---|---|---|---|"]
 for _, r in S.iterrows():
-    est = f"fit cap {r.est_fit_cap:,} + predict {r.est_predict_tokens:,}" if r.est_fit_cap else f"predict {r.est_predict_tokens:,}"
-    lines.append(f"| {r.dataset} | {r.setting} | {r.n_train}/{r.n_test} | {r.primary_metric} {r.primary} | {r.second} | {r.fit_s} | {r.predict_s} | {r.total_s} | {est} | {r.tokens_min_delta:,} |")
-lines += ["", "| Dataset | Thinking setting | Metric | Mean improvement vs off | Seeds improved | Off seed sd | Rel. error reduction % | Runtime multiple | Verdict |", "|---|---|---|---|---|---|---|---|---|"]
+    est = f"fit cap {r.est_fit_cap:,} + predict {r.est_predict_tokens:,} (unverified)" if r.est_fit_cap else f"predict {r.est_predict_tokens:,}"
+    lines.append(f"| {r.dataset} | {r.setting} | {r.n_train}/{r.n_test} | {r.primary_metric} {r.primary} | {r.second} | {r.fit_s} | {r.predict_s} | {r.total_s} | {est} |")
+lines += ["", "Thinking predict estimates are unverified. The recorded run priced every predict with operation=\"predict\", not \"thinking_predict\".",
+          "Account-wide usage deltas are left out of this table because other jobs shared the account. See Limitations.",
+          "", "| Dataset | Thinking setting | Metric | Mean improvement vs off | Splits improved | SD of paired improvement | Mean rel. error reduction % | Runtime multiple (mean) |", "|---|---|---|---|---|---|---|---|"]
 for _, r in P.iterrows():
-    lines.append(f"| {r.dataset} | {r.setting} | {r.metric} | {r.mean_improvement:+.4f} | {r.seeds_improved}/{r.seeds} | {r.off_seed_sd:.4f} | {r.rel_error_reduction_pct:+.2f} | {r.runtime_multiple:.1f}x | {r.verdict} |")
+    lines.append(f"| {r.dataset} | {r.setting} | {r.metric} | {r.mean_improvement:+.6f} | {r.seeds_improved}/{r.seeds} | {r.paired_improvement_sd:.6f} | {r.rel_error_reduction_pct:+.3f} | {r.runtime_multiple:.1f}x |")
+lines += ["", "Improvement is positive when Thinking is better (higher ROC AUC, lower RMSE). Relative error reduction = improvement / error with Thinking off, where error is 1 - ROC AUC for classification and RMSE for regression."]
 open(os.path.join(OUT, "results_table.md"), "w").write("\n".join(lines) + "\n")
 print("\n".join(lines))
 

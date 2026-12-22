@@ -76,7 +76,7 @@ The script runs all fits (cached in results/runs.jsonl, so a rerun only does mis
 
 Environment variables: TABPFN_TOKEN (required for a full rerun only). No other keys are used.
 
-Model selection: model_path="v4_default" with thinking_mode=False (off) or thinking_mode=True, thinking_effort="micro" (on), via tabpfn-client 0.11.2 or later. The Thinking metric is roc_auc for the two classification sets and rmse for regression, so Thinking optimises the same number we report.
+Model selection: model_path="v4_default" with thinking_mode=False (off) or thinking_mode=True, thinking_effort="micro" (on), via tabpfn-client 0.11.2 or later. The Thinking metric is roc_auc for the two classification sets and rmse for regression, so Thinking optimises the same number this repo reports.
 
 ## Results
 
@@ -113,7 +113,7 @@ The Prior Labs documentation says Thinking is strongest on data with more than 1
 - Token cost: the table shows the documented micro fit cap ({cap_sum // n_think:,} tokens per Thinking fit) and the predict estimate. Thinking predict estimates are unverified, because the recorded run priced them with operation="predict". run_experiments.py now uses "thinking_predict" for future runs. The exact per-request charge is on the Prior Labs Usage page. Tokens are not converted to money.
 - Account-wide usage deltas are contaminated. Other jobs shared the account during these runs, so the usage endpoint deltas are not per-run charges. Footnote only: the lowest delta seen per Thinking cell was {', '.join(f'{d} {int(min_tok[(d, "think-micro")]):,}' for d in dss)} tokens.
 - The first credit-g Thinking prediction took longer than the later ones, which shows up as a large spread in its predict time. I kept it as recorded.
-- Runtime includes network and queue time on my connection, so absolute seconds will vary elsewhere. The ratio is the more portable number.
+- Runtime includes network and queue time on my connection, so absolute seconds will vary elsewhere. The ratio should carry over better than the seconds.
 - Accuracy uses a fixed 0.5 threshold. bank-marketing has a minority class near 12%, so ROC AUC is the primary metric there.
 
 ## Files
